@@ -1,5 +1,6 @@
 #include "settings_dialog.h"
 #include "config.h"
+#include "audio_mixer.h"
 #include "plugin_locale.h"
 #ifndef _WIN32_IE
 #define _WIN32_IE 0x0600
@@ -39,6 +40,8 @@ static HICON loadIconFromPng(const std::wstring& pngPath, int size) {
 #define IDC_VAL_LOCAL   104
 #define IDC_LBL_VERSION 105
 #define IDC_CHK_LOGGING 106
+#define IDC_BTN_PREVIEW 107
+#define IDC_BTN_STOP    108
 #ifndef IDC_STATIC
 #define IDC_STATIC      (-1)
 #endif
@@ -119,12 +122,18 @@ static LRESULT CALLBACK SettingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
         // Hinweis
         addCtrl(L"STATIC",
             Locale::instance().tw("lbl_hint").c_str(),
-            SS_LEFT, 10, 112, 250, 28, IDC_STATIC);
+            SS_LEFT, 10, 112, 250, 24, IDC_STATIC);
 
-        // Logging-Checkbox
+        // Buttons direkt unter den Slidern
+        addCtrl(L"BUTTON", Locale::instance().tw("btn_test").c_str(),  BS_PUSHBUTTON,     10, 142, 54, 24, IDC_BTN_PREVIEW);
+        addCtrl(L"BUTTON", Locale::instance().tw("btn_stop").c_str(),  BS_PUSHBUTTON,     70, 142, 54, 24, IDC_BTN_STOP);
+        addCtrl(L"BUTTON", Locale::instance().tw("btn_ok").c_str(),    BS_DEFPUSHBUTTON, 182, 202, 60, 24, IDOK);
+        addCtrl(L"BUTTON", Locale::instance().tw("btn_cancel").c_str(),BS_PUSHBUTTON,    250, 202, 70, 24, IDCANCEL);
+
+        // Logging-Checkbox ganz unten
         HWND hChk = addCtrl(L"BUTTON",
             Locale::instance().tw("chk_logging").c_str(),
-            BS_AUTOCHECKBOX, 10, 144, 220, 18, IDC_CHK_LOGGING);
+            BS_AUTOCHECKBOX, 10, 176, 220, 18, IDC_CHK_LOGGING);
         if (st->cfg.enableLogging)
             SendMessageW(hChk, BM_SETCHECK, BST_CHECKED, 0);
 
@@ -133,12 +142,8 @@ static LRESULT CALLBACK SettingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
             std::wstring verTxt = L"v" + std::wstring(
                 PLUGIN_VERSION,
                 PLUGIN_VERSION + strlen(PLUGIN_VERSION));
-            addCtrl(L"STATIC", verTxt.c_str(), SS_LEFT, 10, 175, 110, 14, IDC_LBL_VERSION);
+            addCtrl(L"STATIC", verTxt.c_str(), SS_LEFT, 10, 206, 140, 14, IDC_LBL_VERSION);
         }
-
-        // Buttons
-        addCtrl(L"BUTTON", Locale::instance().tw("btn_ok").c_str(),     BS_DEFPUSHBUTTON, 130, 168, 60, 24, IDOK);
-        addCtrl(L"BUTTON", Locale::instance().tw("btn_cancel").c_str(), BS_PUSHBUTTON,    198, 168, 60, 24, IDCANCEL);
 
         // Fenster-Icon aus menu_icon.png setzen
             {
@@ -191,6 +196,26 @@ static LRESULT CALLBACK SettingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
 
     case WM_COMMAND:
         if (!st) break;
+
+        if (LOWORD(wParam) == IDC_BTN_PREVIEW) {
+            float volRemote = (int)SendDlgItemMessageW(hwnd, IDC_SL_REMOTE, TBM_GETPOS, 0, 0) / 100.0f;
+            float volLocal  = (int)SendDlgItemMessageW(hwnd, IDC_SL_LOCAL,  TBM_GETPOS, 0, 0) / 100.0f;
+            std::string error;
+            size_t durationMs = 0;
+            AudioMixer::instance().stopAll();
+            if (!AudioMixer::instance().playPreview(volRemote, volLocal, error, durationMs)) {
+                std::wstring msg(error.begin(), error.end());
+                MessageBoxW(hwnd, msg.c_str(), L"TS3 Soundboard", MB_OK | MB_ICONERROR);
+                (void)durationMs;
+            }
+            return 0;
+        }
+
+        if (LOWORD(wParam) == IDC_BTN_STOP) {
+            AudioMixer::instance().stopAll();
+            return 0;
+        }
+
         if (LOWORD(wParam) == IDOK) {
             st->cfg.baseVolumeRemote =
                 (int)SendDlgItemMessageW(hwnd, IDC_SL_REMOTE, TBM_GETPOS, 0, 0) / 100.0f;
@@ -213,6 +238,7 @@ static LRESULT CALLBACK SettingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
         return 0;
 
     case WM_DESTROY:
+        AudioMixer::instance().stopAll();
         PostQuitMessage(0);
         return 0;
     }
@@ -243,8 +269,8 @@ void showSettingsDialog(HWND hwndParent) {
     state.cfg      = loadConfig();
     state.accepted = false;
 
-    // Fenstergröße: Client 270 x 200 → inkl. Titelleiste ca. 270 x 232
-    int cw = 270, ch = 200;
+    // Fenstergröße: Client 330 x 244 → inkl. Titelleiste ca. 330 x 276
+    int cw = 330, ch = 244;
     RECT r{ 0, 0, cw, ch };
     AdjustWindowRect(&r, WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU, FALSE);
     int ww = r.right - r.left;

@@ -6,6 +6,8 @@
     "chk_logging": "TS3 콘솔에 로깅 활성화",
     "btn_ok": "확인",
     "btn_cancel": "취소",
+    "btn_test": "테스트",
+    "btn_stop": "중지",
     "menu_settings": "TS3 Soundboard - 설정",
     "plugin_description": "Stream Deck Soundboard – 마이크 스트림에 오디오 파일을 직접 재생합니다.",
     "err_no_filepath": "파일 경로가 지정되지 않았습니다",

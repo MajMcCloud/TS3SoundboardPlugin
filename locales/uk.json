@@ -6,6 +6,8 @@
     "chk_logging": "Увімкнути журналювання в консолі TS3",
     "btn_ok": "ОК",
     "btn_cancel": "Скасувати",
+    "btn_test": "Тест",
+    "btn_stop": "Стоп",
     "menu_settings": "TS3 Soundboard - Налаштування",
     "plugin_description": "Stream Deck Soundboard – відтворює аудіофайли безпосередньо в потік мікрофона.",
     "err_no_filepath": "Шлях до файлу не вказано",

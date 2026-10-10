@@ -6,6 +6,8 @@
     "chk_logging": "在 TS3 主機中啟用日誌記錄",
     "btn_ok": "確定",
     "btn_cancel": "取消",
+    "btn_test": "測試",
+    "btn_stop": "停止",
     "menu_settings": "TS3 Soundboard - 設定",
     "plugin_description": "Stream Deck Soundboard – 將音訊檔案直接播放到麥克風流中。",
     "err_no_filepath": "未指定檔案路徑",

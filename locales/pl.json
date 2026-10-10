@@ -6,6 +6,8 @@
     "chk_logging": "Włącz rejestrowanie w konsoli TS3",
     "btn_ok": "OK",
     "btn_cancel": "Anuluj",
+    "btn_test": "Test",
+    "btn_stop": "Stop",
     "menu_settings": "TS3 Soundboard - Ustawienia",
     "plugin_description": "Stream Deck Soundboard – odtwarza pliki audio bezpośrednio do strumienia mikrofonu.",
     "err_no_filepath": "Nie podano ścieżki pliku",

@@ -6,6 +6,8 @@
     "chk_logging": "TS3コンソールへのログ記録を有効にする",
     "btn_ok": "OK",
     "btn_cancel": "キャンセル",
+    "btn_test": "テスト",
+    "btn_stop": "停止",
     "menu_settings": "TS3 Soundboard - 設定",
     "plugin_description": "Stream Deck Soundboard – オーディオファイルをマイクストリームに直接再生します。",
     "err_no_filepath": "ファイルパスが指定されていません",

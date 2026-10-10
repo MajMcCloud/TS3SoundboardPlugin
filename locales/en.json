@@ -6,6 +6,8 @@
     "chk_logging": "Enable logging in TS3 console",
     "btn_ok": "OK",
     "btn_cancel": "Cancel",
+    "btn_test": "Test",
+    "btn_stop": "Stop",
     "menu_settings": "TS3 Soundboard - Settings",
     "plugin_description": "Stream Deck Soundboard – plays audio files directly into the microphone stream.",
     "err_no_filepath": "No file path specified",

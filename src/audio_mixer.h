@@ -19,6 +19,11 @@ public:
     bool play(const std::string& filePath, float volumeRemote, float volumeLocal,
               std::string& errorOut, size_t& durationMsOut);
 
+    // Spielt den externen Testsound aus dem Pluginverzeichnis ab.
+    // Geeignet für die Vorschau im Einstellungsdialog.
+    bool playPreview(float volumeRemote, float volumeLocal,
+                     std::string& errorOut, size_t& durationMsOut);
+
     // Prüft ob eine Datei geladen werden könnte, ohne sie abzuspielen.
     // Rückgabe: true = Datei wäre abspielbar, false = Fehler (errorOut befüllt).
     bool testFile(const std::string& filePath, std::string& errorOut);
@@ -42,6 +47,10 @@ public:
 
 private:
     AudioMixer() = default;
+
+    // Spielt einen bereits geladenen Buffer mit den angegebenen Lautstärken ab.
+    bool playBuffer(WavBuffer buffer, float volumeRemote, float volumeLocal,
+                    std::string& errorOut, size_t& durationMsOut);
 
     // Ein aktiver Sound hat zwei unabhängige Lesepositionen,
     // damit Capture- und Playback-Callback den Buffer nicht gegenseitig konsumieren.

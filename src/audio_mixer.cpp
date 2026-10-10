@@ -63,6 +63,33 @@ static float computePeakNorm(const WavBuffer& buf) {
     return (peak > 0) ? (32767.0f / static_cast<float>(peak)) : 1.0f;
 }
 
+static std::wstring getModuleDirectoryFromSymbol(const void* symbol) {
+    wchar_t dllPath[MAX_PATH] = {};
+    HMODULE hMod = nullptr;
+    if (!GetModuleHandleExW(
+            GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+            reinterpret_cast<LPCWSTR>(symbol), &hMod)) {
+        return {};
+    }
+    if (!GetModuleFileNameW(hMod, dllPath, MAX_PATH)) {
+        return {};
+    }
+
+    std::wstring dir(dllPath);
+    auto slash = dir.find_last_of(L"\\/");
+    if (slash != std::wstring::npos)
+        dir = dir.substr(0, slash + 1);
+    return dir;
+}
+
+static std::string wideToUtf8(const std::wstring& wide) {
+    if (wide.empty()) return {};
+    int len = WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), -1, nullptr, 0, nullptr, nullptr);
+    if (len <= 0) return {};
+    std::string utf8(len - 1, '\0');
+    WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), -1, utf8.data(), len, nullptr, nullptr);
+    return utf8;
+}
 
 // Unterstützt variable Chunk-Reihenfolge und extra Chunks (z.B. LIST, INFO,
 // erweitertes fmt mit cbSize-Feld). Intern wird alles auf Mono-48kHz normiert.
@@ -352,28 +379,15 @@ bool AudioMixer::loadFlac(const std::string& path, WavBuffer& out, std::string& 
     return true;
 }
 
-bool AudioMixer::play(const std::string& filePath, float volumeRemote, float volumeLocal,
-                      std::string& errorOut, size_t& durationMsOut) {
+bool AudioMixer::playBuffer(WavBuffer buffer, float volumeRemote, float volumeLocal,
+                            std::string& errorOut, size_t& durationMsOut) {
+    if (buffer.samples.empty()) {
+        errorOut = "Keine Audiodaten vorhanden";
+        return false;
+    }
+
     ActiveSound sound;
-
-    // Extension ermitteln (bis zu 5 Zeichen für ".flac")
-    std::string ext5, ext4;
-    if (filePath.size() >= 5) {
-        ext5 = filePath.substr(filePath.size() - 5);
-        for (auto& c : ext5) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    }
-    if (filePath.size() >= 4) {
-        ext4 = filePath.substr(filePath.size() - 4);
-        for (auto& c : ext4) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    }
-
-    bool loaded;
-    if      (ext4 == ".mp3")  loaded = loadMp3 (filePath, sound.buffer, errorOut);
-    else if (ext4 == ".ogg")  loaded = loadOgg (filePath, sound.buffer, errorOut);
-    else if (ext5 == ".flac") loaded = loadFlac(filePath, sound.buffer, errorOut);
-    else                      loaded = loadWav (filePath, sound.buffer, errorOut);
-
-    if (!loaded) return false;
+    sound.buffer = std::move(buffer);
 
     // Dauer berechnen: 48 kHz, Mono, 16-bit → samples / 48000 * 1000 ms
     durationMsOut = sound.buffer.samples.size() * 1000ULL / 48000ULL;
@@ -388,6 +402,43 @@ bool AudioMixer::play(const std::string& filePath, float volumeRemote, float vol
     std::lock_guard<std::mutex> lock(m_mutex);
     m_activeSounds.push_back(std::move(sound));
     return true;
+}
+
+bool AudioMixer::play(const std::string& filePath, float volumeRemote, float volumeLocal,
+                      std::string& errorOut, size_t& durationMsOut) {
+    WavBuffer buffer;
+
+    // Extension ermitteln (bis zu 5 Zeichen für ".flac")
+    std::string ext5, ext4;
+    if (filePath.size() >= 5) {
+        ext5 = filePath.substr(filePath.size() - 5);
+        for (auto& c : ext5) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+    if (filePath.size() >= 4) {
+        ext4 = filePath.substr(filePath.size() - 4);
+        for (auto& c : ext4) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+
+    bool loaded;
+    if      (ext4 == ".mp3")  loaded = loadMp3 (filePath, buffer, errorOut);
+    else if (ext4 == ".ogg")  loaded = loadOgg (filePath, buffer, errorOut);
+    else if (ext5 == ".flac") loaded = loadFlac(filePath, buffer, errorOut);
+    else                      loaded = loadWav (filePath, buffer, errorOut);
+
+    if (!loaded) return false;
+    return playBuffer(std::move(buffer), volumeRemote, volumeLocal, errorOut, durationMsOut);
+}
+
+bool AudioMixer::playPreview(float volumeRemote, float volumeLocal,
+                             std::string& errorOut, size_t& durationMsOut) {
+    std::wstring dir = getModuleDirectoryFromSymbol(reinterpret_cast<const void*>(&AudioMixer::instance));
+    if (dir.empty()) {
+        errorOut = "Pluginpfad konnte nicht ermittelt werden";
+        return false;
+    }
+
+    std::wstring previewPath = dir + L"ts3_soundboard\\sounds\\self_frag.mp3";
+    return play(wideToUtf8(previewPath), volumeRemote, volumeLocal, errorOut, durationMsOut);
 }
 
 // ── In TS3-Puffer einmischen ──────────────────────────────────────────────────

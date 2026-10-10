@@ -6,6 +6,8 @@
     "chk_logging": "Activar registro en la consola de TS3",
     "btn_ok": "Aceptar",
     "btn_cancel": "Cancelar",
+    "btn_test": "Probar",
+    "btn_stop": "Detener",
     "menu_settings": "TS3 Soundboard - Configuración",
     "plugin_description": "Stream Deck Soundboard – reproduce archivos de audio directamente en el flujo del micrófono.",
     "err_no_filepath": "No se ha especificado ninguna ruta de archivo",
